@@ -1,0 +1,38 @@
+Claude sonnet 5
+
+I've got a C programm that writes an array of floats, each float is 4 byte in size.
+This array represents a table or matrix.
+The array consists of N frames.
+Each frame consists out of X filters.
+Write me a C programm that converts a given file that contains the array to a BMP image.
+Eache float should represent one pixel.
+The frames should be on the x-axis (width) and the filters should be on the y-axis (height).
+The programm should take the following arguments:
+"-fr [Number of frames N] -fi [Number of filters X] [path to input file] [path to output file]"
+Each pixel should be between dark blue for low float values and light blue for high float values.
+
+-----------------------------------------------------------------------------------------------
+
+Now let me compile it and run a quick test to make sure everything works correctly.Compiles cleanly and produces a correctly-sized BMP. Let me verify the pixel colors and the top/bottom orientation are right, then hand over the file.The gradient runs correctly along the width (frame axis), going from dark blue (0,0,139) on the left to light blue (173,216,230) on the right, and is uniform across all rows (since I made every filter identical in the test — as expected). Let's copy the source to outputs and present it.Build it with:
+
+```
+gcc -O2 -o float_to_bmp float_to_bmp.c -lm
+```
+
+Run it like:
+
+```
+./float_to_bmp -fr 8 -fi 4 input.bin output.bmp
+```
+
+How it works:
+
+- **Layout**: it reads `N * X` floats from the file, assuming frame-major order — each frame's `X` filter values are stored contiguously (`data[frame * X + filter]`). That matches how you described "N frames, each consisting of X filters."
+- **Dimensions**: width = N (frames), height = X (filters), one pixel per float.
+- **Orientation**: filter index 0 is drawn at the top of the image and filter X-1 at the bottom, since that's the usual visual convention for spectrogram-like plots (I know from your other project you're working with mel spectrograms, so this seemed like the sensible default — let me know if you'd rather have it flipped).
+- **Color mapping**: it scans the whole file for min/max, then linearly interpolates each value between dark blue `(0, 0, 139)` and light blue `(173, 216, 230)`. If all values are equal, it just paints the whole image the midpoint color to avoid a divide-by-zero.
+- **BMP format**: standard uncompressed 24-bit BMP with proper row padding to 4-byte boundaries, so it'll open in any viewer without extra libraries.
+
+I compiled it and ran it against a synthetic test file to confirm the gradient direction and pixel values come out right.
+
+One thing worth flagging: min/max normalization is over the *entire* file, so if one filter or frame has an outlier value, it'll compress the contrast everywhere else. If you'd rather normalize per-row (per filter) or use a fixed known range instead, that's a quick change — just let me know.
